@@ -12,6 +12,17 @@ the check descriptions in audit files.
 This is an independent project. It isn't made, endorsed or supported by Tenable,
 and Nessus is a trademark of Tenable, Inc.
 
+## Installation
+
+Requires Sublime Text 4 (build 4075 or later).
+
+Install **NASL** with Package Control: open the Command Palette, run
+*Package Control: Install Package*, and choose NASL. This package replaces the
+older "Nasl" package, so users of that one are upgraded automatically.
+
+To install by hand, clone this repository into your Sublime Text `Packages`
+directory (Preferences > Browse Packages...) as a folder named `NASL`.
+
 ## Development
 
 The grammars are `NASL.sublime-syntax` and `TNS Audit.sublime-syntax`, with tests
