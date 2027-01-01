@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>scope</key>
+	<string>source.tnsaudit</string>
+	<key>settings</key>
+	<dict>
+		<!-- an opening tag such as <custom_item> or <if> -->
+		<key>increaseIndentPattern</key>
+		<string>^\s*&lt;(?!/)[^&gt;]*[^/]&gt;\s*$</string>
+		<!-- a closing tag such as </custom_item> -->
+		<key>decreaseIndentPattern</key>
+		<string>^\s*&lt;/</string>
+	</dict>
+</dict>
+</plist>

@@ -1,0 +1,36 @@
+%YAML 1.2
+---
+# The body of a <check_type:"Windows"> block in an audit file.
+#
+# The Windows audit parser does not treat a backslash in a double-quoted string as
+# an escape, so paths can end in one: reg_key : "HKLM\Software\". Single-quoted
+# strings still escape, as in powershell_args : '... \'Fail\' ...'.
+#
+# TNS Audit.sublime-syntax embeds this syntax; it is not meant to be chosen by hand.
+name: TNS Audit (Windows)
+scope: source.tnsaudit.windows
+version: 2
+hidden: true
+extends: Packages/NASL/TNS Audit.sublime-syntax
+
+variables:
+  dq_end: '"'
+
+contexts:
+  # already inside one
+  windows-check-type-tag: []
+
+  double-quoted-string:
+    - meta_scope: string.quoted.double.tnsaudit
+    - match: '"'
+      scope: punctuation.definition.string.end.tnsaudit
+      pop: true
+    - include: placeholders
+
+  description-string:
+    - meta_scope: string.quoted.double.tnsaudit
+    - meta_content_scope: meta.toc-list.description.tnsaudit
+    - match: '"'
+      scope: punctuation.definition.string.end.tnsaudit
+      pop: true
+    - include: placeholders
