@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0">
+<dict>
+	<key>scope</key>
+	<string>source.nasl</string>
+	<key>settings</key>
+	<dict>
+		<!-- a line that opens more brackets than it closes -->
+		<key>increaseIndentPattern</key>
+		<string>^(?:(?!#|//).)*(?:\{[^}"']*|\([^)"']*|\[[^\]"']*)$</string>
+		<!-- a line that starts by closing one -->
+		<key>decreaseIndentPattern</key>
+		<string>^\s*[}\])]</string>
+		<!-- a braceless if/else/for/while body is indented one level -->
+		<key>bracketIndentNextLinePattern</key>
+		<string>^\s*(?:(?:else\s+)?if|for|foreach|while)\b.*\)\s*$|^\s*else\s*$</string>
+	</dict>
+</dict>
+</plist>
