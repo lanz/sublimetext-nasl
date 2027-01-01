@@ -1,0 +1,296 @@
+%YAML 1.2
+---
+# Syntax for Nessus compliance audit (.audit) files.
+#
+# An audit file looks like XML but is not: blocks are angle-bracket tags whose
+# attributes are written name:"value", and the body of an item is a list of
+# "key : value" lines. Values are quoted strings (which may span lines), bare
+# constants, numbers, [MIN..MAX] ranges, or expressions joined with || and &&.
+#
+# https://docs.tenable.com/nessus/compliance-checks-reference/
+name: TNS Audit
+scope: source.tnsaudit
+version: 2
+
+file_extensions:
+  - audit
+
+first_line_match: '^\s*<check_type\s*:'
+
+variables:
+  key: '[A-Za-z_][A-Za-z0-9_]*'
+  # keys whose string value is a regular expression
+  regex_keys: (?:regex|not_regex|expect|not_expect|context|regex_replace|match)
+  # a closing quote: one not escaped by an odd number of backslashes
+  dq_end: '(?<!\\)(?:\\\\)*"'
+  sq_end: (?<!\\)(?:\\\\)*'
+
+contexts:
+  main:
+    - include: comments
+    - include: windows-check-type-tag
+    - include: tags
+    - include: key-values
+    - include: values
+
+  ###[ COMMENTS ]################################################################
+
+  comments:
+    - match: '#'
+      scope: punctuation.definition.comment.tnsaudit
+      push: comment-body
+
+  comment-body:
+    - meta_scope: comment.line.number-sign.tnsaudit
+    - match: $\n?
+      pop: true
+    # the <ui_metadata> block that the UI reads lives inside comments
+    - match: (<)(/?)({{key}})(>)
+      captures:
+        0: meta.tag.tnsaudit
+        1: punctuation.definition.tag.begin.tnsaudit
+        2: punctuation.definition.tag.begin.tnsaudit
+        3: entity.name.tag.tnsaudit
+        4: punctuation.definition.tag.end.tnsaudit
+
+  ###[ TAGS ]####################################################################
+
+  windows-check-type-tag:
+    # Windows audits write paths with single backslashes ("HKLM\Software\"), and
+    # the Windows parser keeps a backslash before a quote as is. Everywhere else
+    # \" is an escaped quote. The body of a Windows check_type is therefore
+    # highlighted by TNS Audit (Windows).sublime-syntax, which differs from this
+    # syntax only in its double-quoted strings.
+    - match: |-
+        (?x)(<)(check_type)\s*(:)\s*("Windows[^"]*")
+          (?:\s+({{key}})\s*(:)\s*("[^"]*"))?
+          (?:\s+({{key}})\s*(:)\s*("[^"]*"))?
+          \s*(>)
+      captures:
+        0: meta.tag.tnsaudit
+        1: punctuation.definition.tag.begin.tnsaudit
+        2: entity.name.tag.tnsaudit
+        3: punctuation.separator.key-value.tnsaudit
+        4: string.quoted.double.tnsaudit
+        5: entity.other.attribute-name.tnsaudit
+        6: punctuation.separator.key-value.tnsaudit
+        7: string.quoted.double.tnsaudit
+        8: entity.other.attribute-name.tnsaudit
+        9: punctuation.separator.key-value.tnsaudit
+        10: string.quoted.double.tnsaudit
+        11: punctuation.definition.tag.end.tnsaudit
+      embed: scope:source.tnsaudit.windows
+      escape: (?=</check_type\s*>)
+
+  tags:
+    - match: (<)(/)({{key}})\s*(>)
+      captures:
+        0: meta.tag.tnsaudit
+        1: punctuation.definition.tag.begin.tnsaudit
+        2: punctuation.definition.tag.begin.tnsaudit
+        3: entity.name.tag.tnsaudit
+        4: punctuation.definition.tag.end.tnsaudit
+    - match: (<)({{key}})
+      captures:
+        1: punctuation.definition.tag.begin.tnsaudit
+        2: entity.name.tag.tnsaudit
+      push: tag-attributes
+
+  tag-attributes:
+    - meta_scope: meta.tag.tnsaudit
+    - match: /?>
+      scope: punctuation.definition.tag.end.tnsaudit
+      pop: true
+    # the tag's own value, as in <check_type:"Windows"> or <group_policy: "Name">,
+    # and unquoted values, as in mdm_type:AIRWATCH
+    - match: (:)\s*([A-Za-z_][\w.-]*)
+      captures:
+        1: punctuation.separator.key-value.tnsaudit
+        2: string.unquoted.tnsaudit
+    - match: ':'
+      scope: punctuation.separator.key-value.tnsaudit
+    - match: '{{key}}'
+      scope: entity.other.attribute-name.tnsaudit
+    - include: strings
+    # an unterminated tag must not swallow the rest of the file
+    - match: (?=\S)(?!["'])
+      pop: true
+
+  ###[ KEY : VALUE ]#############################################################
+
+  key-values:
+    # descriptions name each check, so they go in Goto Symbol
+    - match: ^\s*(description)\s*(:)\s*(")
+      captures:
+        1: support.type.property-name.tnsaudit
+        2: punctuation.separator.key-value.tnsaudit
+        3: string.quoted.double.tnsaudit punctuation.definition.string.begin.tnsaudit
+      push: [value, description-string]
+    - match: ^\s*(reference)\s*(:)\s*(")
+      captures:
+        1: support.type.property-name.tnsaudit
+        2: punctuation.separator.key-value.tnsaudit
+        3: string.quoted.double.tnsaudit punctuation.definition.string.begin.tnsaudit
+      push: [value, reference-string]
+    - match: ^\s*({{regex_keys}})\s*(:)\s*(")
+      captures:
+        1: support.type.property-name.tnsaudit
+        2: punctuation.separator.key-value.tnsaudit
+        3: string.quoted.double.tnsaudit punctuation.definition.string.begin.tnsaudit
+      embed: scope:source.regexp
+      embed_scope: string.quoted.double.tnsaudit source.regexp.embedded.tnsaudit
+      escape: '{{dq_end}}'
+      escape_captures:
+        0: string.quoted.double.tnsaudit punctuation.definition.string.end.tnsaudit
+    - match: ^\s*({{regex_keys}})\s*(:)\s*(')
+      captures:
+        1: support.type.property-name.tnsaudit
+        2: punctuation.separator.key-value.tnsaudit
+        3: string.quoted.single.tnsaudit punctuation.definition.string.begin.tnsaudit
+      embed: scope:source.regexp
+      embed_scope: string.quoted.single.tnsaudit source.regexp.embedded.tnsaudit
+      escape: '{{sq_end}}'
+      escape_captures:
+        0: string.quoted.single.tnsaudit punctuation.definition.string.end.tnsaudit
+    - match: ^\s*(sql_request)\s*(:)\s*(")
+      captures:
+        1: support.type.property-name.tnsaudit
+        2: punctuation.separator.key-value.tnsaudit
+        3: string.quoted.double.tnsaudit punctuation.definition.string.begin.tnsaudit
+      embed: scope:source.sql
+      embed_scope: string.quoted.double.tnsaudit source.sql.embedded.tnsaudit
+      escape: '{{dq_end}}'
+      escape_captures:
+        0: string.quoted.double.tnsaudit punctuation.definition.string.end.tnsaudit
+    - match: ^\s*(cmd)\s*(:)\s*(")
+      captures:
+        1: support.type.property-name.tnsaudit
+        2: punctuation.separator.key-value.tnsaudit
+        3: string.quoted.double.tnsaudit punctuation.definition.string.begin.tnsaudit
+      embed: scope:source.shell.bash
+      embed_scope: string.quoted.double.tnsaudit source.shell.embedded.tnsaudit
+      escape: '{{dq_end}}'
+      escape_captures:
+        0: string.quoted.double.tnsaudit punctuation.definition.string.end.tnsaudit
+    - match: ^\s*(xsl_stmt)\s*(:)\s*(")
+      captures:
+        1: support.type.property-name.tnsaudit
+        2: punctuation.separator.key-value.tnsaudit
+        3: string.quoted.double.tnsaudit punctuation.definition.string.begin.tnsaudit
+      embed: scope:text.xml
+      embed_scope: string.quoted.double.tnsaudit text.xml.embedded.tnsaudit
+      escape: '{{dq_end}}'
+      escape_captures:
+        0: string.quoted.double.tnsaudit punctuation.definition.string.end.tnsaudit
+    - match: ^\s*({{key}})\s*(:)
+      captures:
+        1: support.type.property-name.tnsaudit
+        2: punctuation.separator.key-value.tnsaudit
+      push: value
+
+  value:
+    - meta_scope: meta.mapping.value.tnsaudit
+    - match: $
+      pop: true
+    - include: values
+
+  values:
+    # sql_expect : regex:".+", "x"
+    - match: \b(regex)(:)(")
+      captures:
+        1: keyword.other.regex.tnsaudit
+        2: punctuation.separator.key-value.tnsaudit
+        3: string.quoted.double.tnsaudit punctuation.definition.string.begin.tnsaudit
+      embed: scope:source.regexp
+      embed_scope: string.quoted.double.tnsaudit source.regexp.embedded.tnsaudit
+      escape: '{{dq_end}}'
+      escape_captures:
+        0: string.quoted.double.tnsaudit punctuation.definition.string.end.tnsaudit
+    - include: strings
+    - include: placeholders
+    - match: (\[)\s*([^\].\s]+)\s*(\.\.)\s*([^\]\s]+)\s*(\])
+      scope: meta.range.tnsaudit
+      captures:
+        1: punctuation.section.brackets.begin.tnsaudit
+        2: constant.numeric.range.tnsaudit
+        3: punctuation.separator.range.tnsaudit
+        4: constant.numeric.range.tnsaudit
+        5: punctuation.section.brackets.end.tnsaudit
+    - match: '-?\b(?:0[xX]\h+|\d+)\b'
+      scope: constant.numeric.tnsaudit
+    - match: \|\||&&
+      scope: keyword.operator.logical.tnsaudit
+    - match: '[|&]'
+      scope: keyword.operator.bitwise.tnsaudit
+    - match: \b(?:YES|NO|NULL|MIN|MAX)\b
+      scope: constant.language.tnsaudit
+    - match: \b[A-Z][A-Z0-9_]*\b
+      scope: support.constant.tnsaudit
+    - match: ','
+      scope: punctuation.separator.sequence.tnsaudit
+    - match: '[()]'
+      scope: punctuation.section.parens.tnsaudit
+
+  ###[ STRINGS ]#################################################################
+
+  strings:
+    - match: '"'
+      scope: punctuation.definition.string.begin.tnsaudit
+      push: double-quoted-string
+    - match: "'"
+      scope: punctuation.definition.string.begin.tnsaudit
+      push: single-quoted-string
+
+  double-quoted-string:
+    - meta_scope: string.quoted.double.tnsaudit
+    - match: '"'
+      scope: punctuation.definition.string.end.tnsaudit
+      pop: true
+    - include: string-escapes
+    - include: placeholders
+
+  single-quoted-string:
+    - meta_scope: string.quoted.single.tnsaudit
+    - match: "'"
+      scope: punctuation.definition.string.end.tnsaudit
+      pop: true
+    - include: string-escapes
+    - include: placeholders
+
+  string-escapes:
+    - match: \\.
+      scope: constant.character.escape.tnsaudit
+
+  description-string:
+    - meta_scope: string.quoted.double.tnsaudit
+    - meta_content_scope: meta.toc-list.description.tnsaudit
+    - match: '"'
+      scope: punctuation.definition.string.end.tnsaudit
+      pop: true
+    - include: string-escapes
+    - include: placeholders
+
+  # reference : "800-53|AC-2,CSF|PR.AC-1"
+  reference-string:
+    - meta_scope: string.quoted.double.tnsaudit
+    - meta_content_scope: meta.reference.tnsaudit
+    - match: '"'
+      scope: punctuation.definition.string.end.tnsaudit
+      pop: true
+    - match: ([^|,"]+)(\|)([^,"]*)
+      captures:
+        1: entity.name.label.framework.tnsaudit
+        2: punctuation.separator.tnsaudit
+        3: constant.other.control-id.tnsaudit
+    - match: ','
+      scope: punctuation.separator.sequence.tnsaudit
+
+  ###[ PLACEHOLDERS ]############################################################
+
+  # @VARIABLE@, replaced from the <variables> section of <ui_metadata>
+  placeholders:
+    - match: (@)[A-Za-z_][A-Za-z0-9_]*(@)
+      scope: variable.other.placeholder.tnsaudit
+      captures:
+        1: punctuation.definition.variable.begin.tnsaudit
+        2: punctuation.definition.variable.end.tnsaudit
