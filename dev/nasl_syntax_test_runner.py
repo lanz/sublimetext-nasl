@@ -26,6 +26,12 @@ HOW TO RUN
 
 Sublime Text recompiles a syntax a moment after its file changes, so give it a
 second or two after editing before running the tests.
+
+Copyright (C) 2027 Lance Duvall
+SPDX-License-Identifier: MIT
+Project: <https://github.com/lanz/sublimetext-nasl>
+Licensed under the MIT License.
+See LICENSE, or <https://opensource.org/license/mit>.
 """
 import json
 import os

@@ -17,6 +17,12 @@ the tests with:  subl --command "nasl_run_syntax_tests {\\"package\\": \\"<dir n
 
 The assertion lines use the comment token #%% so that a real comment line such as
 "// @param" or "# @param" is never read as a symbol assertion.
+
+Copyright (C) 2027 Lance Duvall
+SPDX-License-Identifier: MIT
+Project: <https://github.com/lanz/sublimetext-nasl>
+Licensed under the MIT License.
+See LICENSE, or <https://opensource.org/license/mit>.
 """
 import io
 import os
