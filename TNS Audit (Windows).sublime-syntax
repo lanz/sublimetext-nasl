@@ -7,6 +7,12 @@
 # strings still escape, as in powershell_args : '... \'Fail\' ...'.
 #
 # TNS Audit.sublime-syntax embeds this syntax; it is not meant to be chosen by hand.
+#
+# Copyright (C) 2027 Lance Duvall
+# SPDX-License-Identifier: MIT
+# Project: <https://github.com/lanz/sublimetext-nasl>
+# Licensed under the MIT License.
+# See LICENSE, or <https://opensource.org/license/mit>.
 name: TNS Audit (Windows)
 scope: source.tnsaudit.windows
 version: 2

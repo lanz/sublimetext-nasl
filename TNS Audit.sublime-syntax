@@ -8,6 +8,12 @@
 # constants, numbers, [MIN..MAX] ranges, or expressions joined with || and &&.
 #
 # https://docs.tenable.com/nessus/compliance-checks-reference/
+#
+# Copyright (C) 2027 Lance Duvall
+# SPDX-License-Identifier: MIT
+# Project: <https://github.com/lanz/sublimetext-nasl>
+# Licensed under the MIT License.
+# See LICENSE, or <https://opensource.org/license/mit>.
 name: TNS Audit
 scope: source.tnsaudit
 version: 2
