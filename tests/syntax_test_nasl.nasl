@@ -49,7 +49,7 @@ if (description)
 {
 //<- meta.block.nasl punctuation.section.block.begin.nasl
   script_id(123456);
-//^^^^^^^^^ meta.function-call.identifier.nasl variable.function.nasl
+//^^^^^^^^^ meta.function-call.identifier.nasl support.function.builtin.nasl
 //         ^ punctuation.section.arguments.begin.nasl
 //          ^^^^^^ meta.function-call.arguments.nasl constant.numeric.integer.decimal.nasl
 //                ^ punctuation.section.arguments.end.nasl
@@ -61,9 +61,9 @@ if (description)
 //                                               ^^^^^ variable.parameter.nasl
 //                                                     ^^^^^^^^^^^^^^^ string.quoted.double.nasl - variable
   script_category(ACT_GATHER_INFO);
-//                ^^^^^^^^^^^^^^^ variable.other.constant.nasl
+//                ^^^^^^^^^^^^^^^ support.constant.builtin.nasl
   exit(0);
-//^^^^ variable.function.nasl
+//^^^^ support.function.builtin.nasl
 }
 //<- meta.block.nasl punctuation.section.block.end.nasl
 
@@ -119,7 +119,7 @@ args = _FCT_ANON_ARGS[0];
 sev = LEVEL_HIGHEST;
 //    ^^^^^^^^^^^^^ variable.other.constant.nasl
 port = get_kb_item("Example/key1");
-//     ^^^^^^^^^^^ variable.function.nasl
+//     ^^^^^^^^^^^ support.function.builtin.nasl
 f = my_helper(a:1);
 //  ^^^^^^^^^ variable.function.nasl
 g(FCT_ARGS(list));
@@ -164,7 +164,7 @@ cb = @ns::my_callback;
 ###[ REGEX ARGUMENTS ]##########################################################
 
 m = pregmatch(pattern:"^Server: (.+)$", string:banner, icase:TRUE);
-//  ^^^^^^^^^ variable.function.nasl
+//  ^^^^^^^^^ support.function.builtin.nasl
 //            ^^^^^^^ variable.parameter.nasl
 //                    ^ punctuation.definition.string.begin.nasl
 //                     ^^^^^^^^^^^^^^ source.regexp.embedded.nasl
@@ -219,7 +219,7 @@ foreach var item (list) { display(item); }
 foreach (var k in keys(arr)) {}
 //       ^^^ storage.type.variable.nasl
 //             ^^ keyword.operator.word.nasl
-//                ^^^^ variable.function.nasl
+//                ^^^^ support.function.builtin.nasl
 for (var v of arr) {}
 //         ^^ keyword.operator.word.nasl
 for (i = 0; i < max_index(l); i++) {}
@@ -299,7 +299,7 @@ function get_port(default, &result)
   local_var ret = {};
 //                ^^ meta.mapping.nasl
   if (isnull(default)) return NULL;
-//    ^^^^^^ variable.function.nasl
+//    ^^^^^^ support.function.builtin.nasl
   return ret;
 }
 //<- meta.function.nasl meta.block.nasl punctuation.section.block.end.nasl
@@ -338,7 +338,7 @@ namespace lib {
 //         ^^^^^^^^^^^^^^^^ entity.name.function.nasl
     var encoded = nasl_base64_encode(_FCT_ANON_ARGS[0]);
 //  ^^^ storage.type.variable.nasl
-//                ^^^^^^^^^^^^^^^^^^ variable.function.nasl
+//                ^^^^^^^^^^^^^^^^^^ support.function.builtin.nasl
     return encoded;
   }
 }
@@ -466,7 +466,7 @@ foreach (key in keys(arr)) {}
 x = ns::close(s);
 //      ^^^^^ variable.function.nasl - support
 close(s);
-// <- variable.function.nasl
+// <- support.function.builtin.nasl
 checks = [ @first_checker, @tools::second ];
 //         ^ keyword.operator.reference.nasl
 //          ^^^^^^^^^^^^^ variable.function.nasl
@@ -503,4 +503,4 @@ return helper.log(src:src, FCT_ARGS(_FCT_ANON_ARGS));
 //                         ^^^^^^^^ keyword.operator.spread.nasl
 enum = raw_string(num % 128);
 // <- variable.other.nasl - storage
-//     ^^^^^^^^^^ variable.function.nasl
+//     ^^^^^^^^^^ support.function.builtin.nasl
