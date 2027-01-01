@@ -1,0 +1,634 @@
+%YAML 1.2
+---
+# Syntax for NASL, the Nessus Attack Scripting Language.
+#
+# Notes on the language that shape this grammar:
+#
+# - Single-quoted strings are "pure": escapes like \n are expanded at compile
+#   time. Double-quoted strings are "impure": the backslash is kept as is and
+#   there is no way to escape a double quote inside one.
+# - "{" opens a block in statement position and an array literal in expression
+#   position, so assignments, return and case labels push an expression context.
+# - "name:" is a named argument inside a call, a key inside an array literal, an
+#   inheritance marker after "object Name", and a superclass constructor call after
+#   a constructor's parameter list.
+# - object, default, in, of and var are contextual words; the rules for them only
+#   fire where the word can be a keyword.
+name: NASL
+scope: source.nasl
+version: 2
+
+file_extensions:
+  - nasl
+  - inc
+  - static
+
+first_line_match: ^(?:#%NASL_MIN_LEVEL\b|#TRUSTED\b|\s*if\s*\(\s*description\s*\))
+
+variables:
+  ident: '[A-Za-z_][A-Za-z0-9_]*'
+  break: (?![A-Za-z0-9_])
+  modifiers: (?:public|private|protected|static)
+  # words that are never the name of a called function
+  reserved: |-
+    (?x:
+      if | else | for | foreach | while | do | repeat | until | switch | case
+      | default | break | continue | return | function | object | namespace
+      | new | delete | include | include_if | local_var | global_var | var
+      | const | static | public | private | protected | this | super | in | of
+    ){{break}}
+  # comparison operators, as in switch[=~]
+  switch_ops: (?:==|!=|<=|>=|<|>|>!<|><|=~|!~|&|\||\^)
+
+contexts:
+  prototype:
+    - include: comments
+
+  main:
+    - include: statements
+
+  ###[ COMMENTS ]################################################################
+
+  comments:
+    # #%NASL_MIN_LEVEL 80900: the oldest engine that may run the plugin
+    - match: ^(#%)(NASL_MIN_LEVEL)\s+(\d+)
+      scope: meta.preprocessor.nasl
+      captures:
+        1: punctuation.definition.directive.nasl
+        2: keyword.directive.nasl
+        3: constant.numeric.integer.decimal.nasl
+    # #TRUSTED <hex> and #TRUST-RSA-SHA256 <hex>: the signature of a trusted file
+    - match: ^(#)(TRUSTED|TRUST-[A-Z0-9-]+)(?=\s)
+      captures:
+        1: punctuation.definition.comment.nasl
+        2: keyword.other.signature.nasl
+      push: signature-body
+    # #pragma hides inside a comment so that older engines skip it
+    - match: ^\s*((#)pragma)\b
+      captures:
+        1: keyword.directive.pragma.nasl
+        2: punctuation.definition.directive.nasl
+      push: pragma-body
+    - match: '#+'
+      scope: punctuation.definition.comment.nasl
+      push: line-comment-body
+    - match: //+
+      scope: punctuation.definition.comment.nasl
+      push: line-comment-body
+    - match: /\*
+      scope: punctuation.definition.comment.begin.nasl
+      push: block-comment-body
+
+  signature-body:
+    - meta_include_prototype: false
+    - meta_scope: comment.line.signature.nasl
+    - match: $\n?
+      pop: true
+
+  line-comment-body:
+    - meta_include_prototype: false
+    - meta_scope: comment.line.nasl
+    - match: $\n?
+      pop: true
+    - include: comment-tags
+
+  block-comment-body:
+    - meta_include_prototype: false
+    - meta_scope: comment.block.nasl
+    - match: \*/
+      scope: punctuation.definition.comment.end.nasl
+      pop: true
+    - include: comment-tags
+
+  comment-tags:
+    # header markers such as @NAME@
+    - match: (@)[A-Z][A-Z0-9_]*(@)
+      scope: keyword.other.marker.nasl
+      captures:
+        1: punctuation.definition.keyword.nasl
+        2: punctuation.definition.keyword.nasl
+    # doc tags: @param [type] ..., @return [type] ...
+    - match: (?<![^\s#/*])((@)[A-Za-z][A-Za-z0-9_-]*)(?:\s+(\[[^\]\n]*\]))?
+      captures:
+        1: keyword.other.documentation.nasl
+        2: punctuation.definition.keyword.nasl
+        3: storage.type.documentation.nasl
+
+  pragma-body:
+    - meta_include_prototype: false
+    - meta_scope: meta.preprocessor.pragma.nasl
+    - match: $\n?
+      pop: true
+    - match: '{{ident}}(?=\s*:)'
+      scope: variable.parameter.nasl
+    - match: '{{ident}}'
+      scope: entity.name.pragma.nasl
+    - match: ':'
+      scope: punctuation.separator.key-value.nasl
+    - match: ','
+      scope: punctuation.separator.sequence.nasl
+    - match: '[()]'
+      scope: punctuation.section.group.nasl
+
+  ###[ STATEMENTS ]##############################################################
+
+  statements:
+    - include: declarations
+    - include: control-keywords
+    - include: block
+    - match: ;
+      scope: punctuation.terminator.statement.nasl
+    # an assignment's right-hand side is an expression, where { is an array literal
+    - match: (?:>>>|<<|>>|\*\*|[-+*/%&|^])=
+      scope: keyword.operator.assignment.augmented.nasl
+      push: expression-statement
+    - match: (?<![<>!=])=(?![=~])
+      scope: keyword.operator.assignment.nasl
+      push: expression-statement
+    - include: expressions
+
+  block:
+    - match: \{
+      scope: punctuation.section.block.begin.nasl
+      push: block-body
+
+  block-body:
+    - meta_scope: meta.block.nasl
+    - match: \}
+      scope: punctuation.section.block.end.nasl
+      pop: true
+    - include: statements
+
+  # the rest of a statement, up to its semicolon
+  expression-statement:
+    - match: (?=[;)\]}])
+      pop: true
+    # a missing semicolon must not swallow the next statement
+    - match: (?=\b(?:if|else|for|foreach|while|repeat|until|switch|return|function|object|namespace|local_var|global_var){{break}})
+      pop: true
+    - include: expressions
+
+  ###[ DECLARATIONS ]############################################################
+
+  declarations:
+    - include: namespace-declaration
+    - include: object-declaration
+    - include: function-declaration
+    - include: variable-declaration
+    - include: include-directive
+
+  namespace-declaration:
+    - match: \b(namespace)\s+({{ident}})
+      captures:
+        1: storage.type.namespace.nasl
+        2: entity.name.namespace.nasl
+      push: namespace-after-name
+
+  namespace-after-name:
+    - meta_scope: meta.namespace.nasl
+    - match: \{
+      scope: punctuation.section.block.begin.nasl
+      set: namespace-body
+    - match: (?=\S)
+      pop: true
+
+  namespace-body:
+    - meta_scope: meta.namespace.nasl meta.block.nasl
+    - match: \}
+      scope: punctuation.section.block.end.nasl
+      pop: true
+    - include: statements
+
+  object-declaration:
+    - match: \b(object)\s+({{ident}})
+      captures:
+        1: storage.type.class.nasl
+        2: entity.name.class.nasl
+      push: object-after-name
+
+  object-after-name:
+    - meta_scope: meta.class.nasl
+    - match: ':(?!:)'
+      scope: storage.modifier.extends.nasl
+      push: inherited-class
+    - match: \{
+      scope: punctuation.section.block.begin.nasl
+      set: object-body
+    - match: (?=\S)
+      pop: true
+
+  inherited-class:
+    - include: namespace-prefix
+    - match: '{{ident}}'
+      scope: entity.other.inherited-class.nasl
+      pop: true
+    - match: (?=\S)
+      pop: true
+
+  object-body:
+    - meta_scope: meta.class.nasl meta.block.nasl
+    - match: \}
+      scope: punctuation.section.block.end.nasl
+      pop: true
+    - include: statements
+
+  function-declaration:
+    - match: \b{{modifiers}}{{break}}(?!\s*\()
+      scope: storage.modifier.nasl
+    - match: \bfunction{{break}}
+      scope: storage.type.function.nasl
+      push: function-name
+
+  function-name:
+    - meta_scope: meta.function.nasl
+    - match: ~?{{ident}}
+      scope: entity.name.function.nasl
+      set: function-after-name
+    # an anonymous function
+    - match: (?=\()
+      set: function-after-name
+    - match: (?=\S)
+      pop: true
+
+  function-after-name:
+    - meta_scope: meta.function.nasl
+    - match: \(
+      scope: punctuation.section.parameters.begin.nasl
+      set: [function-after-parameters, function-parameters]
+    - match: (?=\S)
+      pop: true
+
+  function-parameters:
+    - meta_scope: meta.function.parameters.nasl
+    - match: \)
+      scope: punctuation.section.parameters.end.nasl
+      pop: true
+    - match: '&'
+      scope: storage.modifier.reference.nasl
+    - match: '{{ident}}'
+      scope: variable.parameter.nasl
+    - match: ','
+      scope: punctuation.separator.parameters.nasl
+    - match: '='
+      scope: keyword.operator.assignment.nasl
+      push: parameter-default
+
+  parameter-default:
+    - match: (?=[,)])
+      pop: true
+    - include: expressions
+
+  function-after-parameters:
+    - meta_scope: meta.function.nasl
+    # a constructor calling its superclass constructor:
+    #   function Child() : super(args) { ... }
+    - match: ':(?!:)'
+      scope: punctuation.separator.nasl
+    - match: \bsuper{{break}}
+      scope: variable.language.super.nasl
+    - match: \(
+      scope: punctuation.section.arguments.begin.nasl
+      push: call-arguments
+    - match: \{
+      scope: punctuation.section.block.begin.nasl
+      set: function-body
+    - match: (?=\S)
+      pop: true
+
+  function-body:
+    - meta_scope: meta.function.nasl meta.block.nasl
+    - match: \}
+      scope: punctuation.section.block.end.nasl
+      pop: true
+    - include: statements
+
+  variable-declaration:
+    - match: \b(const)\s+(?:(var)\s+)?({{ident}})
+      captures:
+        1: storage.modifier.const.nasl
+        2: storage.type.variable.nasl
+        3: variable.other.constant.nasl
+    - match: \b(?:local_var|global_var){{break}}
+      scope: storage.type.variable.nasl
+    # var is contextual: only a keyword when a name follows
+    - match: \bvar(?=\s+{{ident}})
+      scope: storage.type.variable.nasl
+
+  include-directive:
+    - match: \b(?:include_if|include){{break}}
+      scope: keyword.control.import.nasl
+
+  ###[ CONTROL FLOW ]############################################################
+
+  control-keywords:
+    # switch[op] (value) compares each case label with op instead of ==
+    - match: \b(switch)\s*(\[)\s*({{switch_ops}})\s*(\])
+      captures:
+        1: keyword.control.conditional.nasl
+        2: punctuation.section.brackets.begin.nasl
+        3: keyword.operator.nasl
+        4: punctuation.section.brackets.end.nasl
+    - match: \bcase{{break}}
+      scope: keyword.control.conditional.case.nasl
+      push: case-label
+    - match: \b(default)\s*(:)(?!:)
+      captures:
+        1: keyword.control.conditional.default.nasl
+        2: punctuation.separator.case.nasl
+    - match: \b(?:if|else|switch){{break}}
+      scope: keyword.control.conditional.nasl
+    - match: \b(?:for|foreach|while|do|repeat|until){{break}}
+      scope: keyword.control.loop.nasl
+    - match: \b(?:break|continue){{break}}
+      scope: keyword.control.flow.nasl
+    - match: \breturn{{break}}
+      scope: keyword.control.flow.return.nasl
+      push: expression-statement
+
+  case-label:
+    - meta_scope: meta.case.nasl
+    - match: ':(?!:)'
+      scope: punctuation.separator.case.nasl
+      pop: true
+    - match: (?=[;{}])
+      pop: true
+    - include: expressions
+
+  ###[ EXPRESSIONS ]#############################################################
+
+  expressions:
+    - include: strings
+    - include: numbers
+    - include: anonymous-function
+    - include: namespace-prefix
+    - include: language-keywords
+    - include: constants
+    - include: function-references
+    - include: function-calls
+    - include: identifiers
+    - include: groups
+    - include: operators
+    - match: ','
+      scope: punctuation.separator.sequence.nasl
+
+  anonymous-function:
+    - match: \bfunction(?=\s*\()
+      scope: storage.type.function.nasl
+      push: function-name
+
+  language-keywords:
+    # new Name(...) or new("Name", ...)
+    - match: \bnew{{break}}
+      scope: keyword.operator.word.new.nasl
+      push: new-class-name
+    - match: \bdelete{{break}}
+      scope: keyword.operator.word.delete.nasl
+    - match: \bthis{{break}}
+      scope: variable.language.this.nasl
+    - match: \bsuper{{break}}
+      scope: variable.language.super.nasl
+    # foreach (var x in list), for (k in array), for (var v of array);
+    # anywhere else "in" is an ordinary name, as in: var in, out;
+    - match: \b(?:(var)\s+)?(?!{{reserved}})({{ident}})\s+(in|of){{break}}
+      captures:
+        1: storage.type.variable.nasl
+        2: variable.other.nasl
+        3: keyword.operator.word.nasl
+    # FCT_ARGS(list) and FCT_ARGS[list] spread a list into arguments
+    - match: \bFCT_ARGS{{break}}
+      scope: keyword.operator.spread.nasl
+    - include: control-keywords
+    - include: variable-declaration
+
+  constants:
+    - match: \b(?:TRUE|FALSE|true|false){{break}}
+      scope: constant.language.boolean.nasl
+    - match: \bNULL{{break}}
+      scope: constant.language.null.nasl
+    - match: \b(?:_FCT_ANON_ARGS|__FCT_ANON_ARGS|LINE_NUMBER|FUNCTION_NAME|NASL_LEVEL|COMMAND_LINE|description){{break}}
+      scope: variable.language.nasl
+
+  new-class-name:
+    - include: namespace-prefix
+    - match: '{{ident}}'
+      scope: support.class.nasl
+      pop: true
+    - match: (?=\S)
+      pop: true
+
+  # ns::sub::name: each "ns::" in front of a name
+  namespace-prefix:
+    - match: \b({{ident}})(::)
+      captures:
+        1: variable.namespace.nasl
+        2: punctuation.accessor.double-colon.nasl
+    # a leading :: names the global scope
+    - match: '::'
+      scope: punctuation.accessor.double-colon.nasl
+
+  # @func is a reference to a function
+  function-references:
+    - match: '@'
+      scope: keyword.operator.reference.nasl
+      push: function-reference-name
+
+  function-reference-name:
+    - include: namespace-prefix
+    - match: '{{ident}}'
+      scope: variable.function.nasl
+      pop: true
+    - match: (?=\S)
+      pop: true
+
+  function-calls:
+    - match: \b(?!{{reserved}})({{ident}})\s*(\()
+      captures:
+        1: meta.function-call.identifier.nasl variable.function.nasl
+        2: meta.function-call.arguments.nasl punctuation.section.arguments.begin.nasl
+      push: call-arguments
+    # obj.method(
+    - match: (\.)\s*({{ident}})\s*(\()
+      captures:
+        1: punctuation.accessor.dot.nasl
+        2: meta.function-call.identifier.nasl variable.function.member.nasl
+        3: meta.function-call.arguments.nasl punctuation.section.arguments.begin.nasl
+      push: call-arguments
+
+  call-arguments:
+    - meta_content_scope: meta.function-call.arguments.nasl
+    - match: \)
+      scope: meta.function-call.arguments.nasl punctuation.section.arguments.end.nasl
+      pop: true
+    - match: (?=[;}])
+      pop: true
+    - include: named-arguments
+    - include: expressions
+
+  named-arguments:
+    # a regular expression passed to ereg(), egrep(), pregmatch() ...
+    - match: \b(pattern|regex|re)\s*(:)(?!:)\s*(")
+      captures:
+        1: variable.parameter.nasl
+        2: punctuation.separator.key-value.nasl
+        3: string.quoted.double.nasl punctuation.definition.string.begin.nasl
+      embed: scope:source.regexp
+      embed_scope: string.quoted.double.nasl source.regexp.embedded.nasl
+      escape: '"'
+      escape_captures:
+        0: string.quoted.double.nasl punctuation.definition.string.end.nasl
+    - match: \b({{ident}})\s*(:)(?!:)
+      captures:
+        1: variable.parameter.nasl
+        2: punctuation.separator.key-value.nasl
+
+  identifiers:
+    - match: (\.)\s*({{ident}})
+      captures:
+        1: punctuation.accessor.dot.nasl
+        2: variable.other.member.nasl
+    - match: \b[A-Z][A-Z0-9_]*[A-Z0-9]{{break}}
+      scope: variable.other.constant.nasl
+    - match: '{{ident}}'
+      scope: variable.other.nasl
+
+  groups:
+    - match: \(
+      scope: punctuation.section.group.begin.nasl
+      push: group-body
+    # x[i] indexes; anything else opens a list literal
+    - match: (?<=[A-Za-z0-9_)\]])\[
+      scope: punctuation.section.brackets.begin.nasl
+      push: index-body
+    - match: \[
+      scope: punctuation.section.sequence.begin.nasl
+      push: list-body
+    - match: \{
+      scope: punctuation.section.mapping.begin.nasl
+      push: array-body
+
+  group-body:
+    - meta_scope: meta.group.nasl
+    - match: \)
+      scope: punctuation.section.group.end.nasl
+      pop: true
+    - match: (?=\})
+      pop: true
+    - match: ;
+      scope: punctuation.separator.nasl
+    - include: named-arguments
+    - include: expressions
+
+  index-body:
+    - meta_scope: meta.brackets.nasl
+    - match: \]
+      scope: punctuation.section.brackets.end.nasl
+      pop: true
+    - match: (?=[;})])
+      pop: true
+    - include: expressions
+
+  list-body:
+    - meta_scope: meta.sequence.nasl
+    - match: \]
+      scope: punctuation.section.sequence.end.nasl
+      pop: true
+    - match: (?=[;})])
+      pop: true
+    - include: expressions
+
+  # {'key': value, key: value, 3: value}
+  array-body:
+    - meta_scope: meta.mapping.nasl
+    - match: \}
+      scope: punctuation.section.mapping.end.nasl
+      pop: true
+    - match: (?=[;)\]])
+      pop: true
+    - match: \b({{ident}})\s*(:)(?!:)
+      captures:
+        1: meta.mapping.key.nasl string.unquoted.nasl
+        2: punctuation.separator.key-value.nasl
+    - match: ':(?!:)'
+      scope: punctuation.separator.key-value.nasl
+    - include: expressions
+
+  operators:
+    - match: '>>>=|<<=|>>=|\*\*=|[-+*/%&|^]='
+      scope: keyword.operator.assignment.augmented.nasl
+    - match: '>!<|><'
+      scope: keyword.operator.substring.nasl
+    - match: '=~|!~'
+      scope: keyword.operator.regex.nasl
+      push: regex-operand
+    - match: '==|!=|<=|>='
+      scope: keyword.operator.comparison.nasl
+    - match: '&&|\|\||!'
+      scope: keyword.operator.logical.nasl
+    - match: '>>>|<<|>>'
+      scope: keyword.operator.bitwise.shift.nasl
+    - match: '<|>'
+      scope: keyword.operator.comparison.nasl
+    - match: '\+\+|--'
+      scope: keyword.operator.arithmetic.increment-decrement.nasl
+    - match: '\*\*'
+      scope: keyword.operator.arithmetic.exponent.nasl
+    - match: '[-+*/%]'
+      scope: keyword.operator.arithmetic.nasl
+    - match: '[&|^~]'
+      scope: keyword.operator.bitwise.nasl
+    - match: '='
+      scope: keyword.operator.assignment.nasl
+
+  # the right-hand side of =~ and !~ is usually a regex literal
+  regex-operand:
+    - match: \s*(")
+      captures:
+        1: string.quoted.double.nasl punctuation.definition.string.begin.nasl
+      embed: scope:source.regexp
+      embed_scope: string.quoted.double.nasl source.regexp.embedded.nasl
+      escape: '"'
+      escape_captures:
+        0: string.quoted.double.nasl punctuation.definition.string.end.nasl
+      pop: true
+    - match: (?=\S)
+      pop: true
+
+  ###[ LITERALS ]################################################################
+
+  numbers:
+    - match: \b(0[xX])(\h+){{break}}
+      scope: constant.numeric.integer.hexadecimal.nasl
+      captures:
+        1: constant.numeric.base.nasl
+    - match: \b0[0-7]+{{break}}
+      scope: constant.numeric.integer.octal.nasl
+    - match: \b\d+{{break}}
+      scope: constant.numeric.integer.decimal.nasl
+
+  strings:
+    - match: "'"
+      scope: punctuation.definition.string.begin.nasl
+      push: single-quoted-string
+    - match: '"'
+      scope: punctuation.definition.string.begin.nasl
+      push: double-quoted-string
+
+  # pure string: escapes are expanded at compile time
+  single-quoted-string:
+    - meta_include_prototype: false
+    - meta_scope: string.quoted.single.nasl
+    - match: "'"
+      scope: punctuation.definition.string.end.nasl
+      pop: true
+    - match: \\(?:x\h{2}|[0-7]{1,3}|[abefnrtv'"\\]|$\n?)
+      scope: constant.character.escape.nasl
+    - match: \\.
+      scope: invalid.deprecated.unknown-escape.nasl
+
+  # impure string: no escapes, and no way to embed a double quote
+  double-quoted-string:
+    - meta_include_prototype: false
+    - meta_scope: string.quoted.double.nasl
+    - match: '"'
+      scope: punctuation.definition.string.end.nasl
+      pop: true
