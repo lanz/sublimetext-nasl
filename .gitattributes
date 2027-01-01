@@ -1,1 +1,7 @@
 * text=auto eol=lf
+
+# Package Control builds the package with git archive; leave out everything
+# that isn't needed to use it.
+/.gitattributes export-ignore
+/dev export-ignore
+/tests export-ignore
