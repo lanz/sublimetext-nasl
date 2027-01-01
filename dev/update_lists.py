@@ -9,6 +9,12 @@ The lists live in dev/data/ as one name per line:
 
 The script rewrites the block between the BEGIN GENERATED / END GENERATED
 markers in the syntax's variables section and leaves everything else alone.
+
+Copyright (C) 2027 Lance Duvall
+SPDX-License-Identifier: MIT
+Project: <https://github.com/lanz/sublimetext-nasl>
+Licensed under the MIT License.
+See LICENSE, or <https://opensource.org/license/mit>.
 """
 import io
 import os
