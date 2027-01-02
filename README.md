@@ -63,7 +63,7 @@ time it upgrades your packages.
 (*Preferences > Browse Packages...*) as a folder named `NASL`:
 
 ```sh
-git clone https://github.com/lanz/sublimetext-nasl.git NASL
+git clone https://github.com/lanz/sublime-nasl.git NASL
 ```
 
 The folder name matters. The Windows audit syntax refers to
@@ -289,7 +289,7 @@ and the two projects keep their tests and builtin lists in step.
 ## Issues
 
 Report bugs and requests at
-[github.com/lanz/sublimetext-nasl/issues](https://github.com/lanz/sublimetext-nasl/issues).
+[github.com/lanz/sublime-nasl/issues](https://github.com/lanz/sublime-nasl/issues).
 A few lines that highlight wrongly, with the scope you expected (from
 Ctrl+Alt+Shift+P), make a bug easy to fix. Don't paste code you aren't allowed to
 share; a minimal reproduction is better anyway.
@@ -298,7 +298,7 @@ share; a minimal reproduction is better anyway.
 
 Copyright (C) 2027 [Lance Duvall](https://github.com/lanz).
 
-Licensed under the [MIT License](https://github.com/lanz/sublimetext-nasl/blob/main/LICENSE).
+Licensed under the [MIT License](https://github.com/lanz/sublime-nasl/blob/main/LICENSE).
 
 ## Disclaimer
 

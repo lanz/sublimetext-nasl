@@ -12,7 +12,7 @@ markers in the syntax's variables section and leaves everything else alone.
 
 Copyright (C) 2027 Lance Duvall
 SPDX-License-Identifier: MIT
-Project: <https://github.com/lanz/sublimetext-nasl>
+Project: <https://github.com/lanz/sublime-nasl>
 Licensed under the MIT License.
 See LICENSE, or <https://opensource.org/license/mit>.
 """

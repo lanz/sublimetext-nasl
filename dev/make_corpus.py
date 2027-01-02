@@ -20,7 +20,7 @@ The assertion lines use the comment token #%% so that a real comment line such a
 
 Copyright (C) 2027 Lance Duvall
 SPDX-License-Identifier: MIT
-Project: <https://github.com/lanz/sublimetext-nasl>
+Project: <https://github.com/lanz/sublime-nasl>
 Licensed under the MIT License.
 See LICENSE, or <https://opensource.org/license/mit>.
 """
