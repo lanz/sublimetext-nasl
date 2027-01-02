@@ -320,7 +320,8 @@ contexts:
     - include: include-directive
 
   namespace-declaration:
-    - match: \b(namespace)\s+({{ident}})
+    # the name may be qualified: namespace outer::inner { ... }
+    - match: \b(namespace)\s+((?:{{ident}}::)*{{ident}})
       captures:
         1: storage.type.namespace.nasl
         2: entity.name.namespace.nasl
