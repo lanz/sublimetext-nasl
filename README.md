@@ -4,7 +4,7 @@ Sublime Text 4 syntax highlighting for NASL, the Nessus Attack Scripting Languag
 and for Nessus compliance audit files.
 
 The NASL syntax follows the language as it is written today, with objects,
-namespaces, array literals and anonymous functions, and it is built around the
+namespaces, array literals, and anonymous functions, and it is built around the
 parts of NASL that a generic C-like grammar gets wrong: the two kinds of string,
 `{` meaning either a block or an array, and words that are only keywords in some
 positions. The audit syntax handles the tag-and-`key : value` structure of
@@ -46,8 +46,8 @@ Sublime Text 4, build 4075 or later. The syntaxes use version 2 of the
 `sublime-syntax` format and syntax inheritance, which Sublime Text 3 doesn't
 support.
 
-The embedded regex, SQL, shell and XML highlighting uses syntaxes that ship with
-Sublime Text (*Regular Expressions*, *SQL*, *ShellScript* and *XML*), so keep
+The embedded regex, SQL, shell, and XML highlighting uses syntaxes that ship with
+Sublime Text (*Regular Expressions*, *SQL*, *ShellScript*, and *XML*), so keep
 those packages enabled.
 
 ## Installation
@@ -78,24 +78,24 @@ from the Command Palette.
 
 | To | Use |
 |---|---|
-| Jump to a function, object or namespace, or to an audit check | *Goto Symbol*, Ctrl+R (Cmd+R on macOS) |
-| Find a function, object or namespace anywhere in the project | *Goto Symbol in Project*, Ctrl+Shift+R (Cmd+Shift+R) |
+| Jump to a function, object, or namespace, or to an audit check | *Goto Symbol*, Ctrl+R (Cmd+R on macOS) |
+| Find a function, object, or namespace anywhere in the project | *Goto Symbol in Project*, Ctrl+Shift+R (Cmd+Shift+R) |
 | Jump to the definition of the name under the cursor | *Goto Definition*, F12 (Cmd+Alt+Down) |
 | Toggle a line comment (`#` in both syntaxes) | Ctrl+/ (Cmd+/) |
 | Toggle a block comment (`/* */`, NASL only) | Ctrl+Shift+/ (Cmd+Alt+/) |
 
-In NASL, Goto Symbol lists named functions (including methods, constructors and
-`~destructors`), objects and namespaces. In audit files it lists each check by its
+In NASL, Goto Symbol lists named functions (including methods, constructors, and
+`~destructors`), objects, and namespaces. In audit files it lists each check by its
 `description`, so the list reads like the checks a scan reports. Sublime Text
 indexes the same definitions across the folders you have open, which is what
 *Goto Symbol in Project* and *Goto Definition* use, so a function defined in an
 `.inc` file is one keystroke away from its call.
 
 Indentation follows brackets in NASL, including the one-line body of a braceless
-`if`, `else`, `for`, `foreach` or `while`, and follows opening and closing tags in
+`if`, `else`, `for`, `foreach`, or `while`, and follows opening and closing tags in
 audit files.
 
-The package has no snippets, completions or build system.
+The package has no snippets, completions, or build system.
 
 ## What the NASL syntax understands
 
@@ -118,7 +118,7 @@ foreach (var k in keys(c.values)) display(k, '\n');
 ```
 
 **Pure and impure strings.** A single-quoted string is "pure": escapes such as
-`\n`, `\x41`, `\101` and `\'` are expanded at compile time. The syntax highlights
+`\n`, `\x41`, `\101`, and `\'` are expanded at compile time. The syntax highlights
 each recognized escape and marks an unknown one (`'\q'`) as
 `invalid.deprecated`. A double-quoted string is "impure": backslashes are kept as
 they are and a double quote can't be escaped, so `"C:\Windows\"` is a complete
@@ -126,7 +126,7 @@ string. Strings may span lines.
 
 **Blocks and array literals.** `{` opens a block in statement position and an
 array literal in expression position: after `=` or a compound assignment, after
-`return` and `case`, and inside parentheses, arguments and lists. Array keys
+`return` and `case`, and inside parentheses, arguments, and lists. Array keys
 (`{'key': 1, other: 'x', 3: l[0]}`) are scoped as keys, and `[1, 'two']` is a list
 literal unless it directly follows a name or a closing bracket, where it's an
 index. A missing semicolon ends the expression at the next statement keyword, so
@@ -137,25 +137,26 @@ inheritance marker in `object Name : Base`, and the start of a superclass
 constructor call in `function Name() : super(...)`. `::` is namespace
 qualification, and a leading `::` (`::get_timeout()`) names the global scope.
 
-**Contextual keywords.** `object`, `default`, `in`, `of` and `var` are only keywords
+**Contextual keywords.** `object`, `default`, `in`, `of`, and `var` are only keywords
 where they can be. `in` and `of` are operators in `foreach (var x in list)` and
 `for (var v of arr)`, but `var in, out;` declares two variables, and
 `object = 5;` and `f(default:443)` use them as ordinary names.
 
-**Declarations.** `namespace` (including qualified names such as
-`namespace a::b`), `object` with inheritance, `function` with
-`public`/`private`/`protected`/`static` modifiers, reference parameters (`&result`)
-and default values, anonymous functions, `local_var`, `global_var`, `var` and
-`const`, and `include`/`include_if`.
+**Declarations.** `namespace`, including qualified names such as
+`namespace a::b`; `object`, with inheritance; `function`, with `public`,
+`private`, `protected`, and `static` modifiers, reference parameters
+(`&result`), and default values; anonymous functions; the variable
+declarations `local_var`, `global_var`, `var`, and `const`; and `include` and
+`include_if`.
 
 **Calls and names.** The engine's builtin functions and constants are scoped as
 `support.function.builtin` and `support.constant.builtin`, except when qualified
 (`ns::close()` is the namespace's own function). Other calls, method calls
-(`obj.add(`), function references (`@callback`, `@ns::callback`) and `new Name(...)`
+(`obj.add(`), function references (`@callback`, `@ns::callback`), and `new Name(...)`
 have their own scopes, and ALL_CAPS names are scoped as constants.
 
 **Regular expressions.** The double-quoted string after `=~` or `!~`, and after a
-`pattern:`, `regex:` or `re:` argument, is highlighted as a regex.
+`pattern:`, `regex:`, or `re:` argument, is highlighted as a regex.
 
 **Operators and directives.** `><` and `>!<` (substring match), `>>>` and `>>>=`,
 `**`, `switch[=~] (x)` with its comparison operator, `#%NASL_MIN_LEVEL`,
@@ -185,8 +186,8 @@ for the format.
   `CAN_NOT_BE_NULL`), `YES`/`NO`/`NULL`/`MIN`/`MAX`, numbers, `[MIN..MAX]` ranges,
   expressions joined with `||` and `&&`, and `@VARIABLE@` placeholders.
 - **Embedded languages:** `regex`, `not_regex`, `expect`, `not_expect`, `context`,
-  `regex_replace` and `match` values, and `regex:"..."` inside a value, are
-  highlighted as regexes. `sql_request` is highlighted as SQL, `cmd` as shell and
+  `regex_replace`, and `match` values, and `regex:"..."` inside a value, are
+  highlighted as regexes. `sql_request` is highlighted as SQL, `cmd` as shell, and
   `xsl_stmt` as XML.
 - **References:** `reference : "800-53|AC-2,CSF|PR.AC-1"` separates each framework
   from its control ID.
@@ -222,7 +223,7 @@ To see the scope under the cursor, press Ctrl+Alt+Shift+P (Cmd+Alt+P on macOS).
 
 ## Known limitations
 
-- **It's a syntax, not a language server.** There's no error checking, completion
+- **It's a syntax, not a language server.** There's no error checking, completion,
   or hover. *Goto Definition* comes from Sublime Text's symbol index, which matches
   by name: it offers every definition of that name in the project, not the one an
   `include` would actually load.
@@ -236,8 +237,8 @@ To see the scope under the cursor, press Ctrl+Alt+Shift+P (Cmd+Alt+P on macOS).
   neither is a pattern passed positionally or built up from pieces.
 - **Block or array is decided by position.** The rules above cover the forms in
   real code, but an unusual layout can still put a `{` in the wrong context.
-- **Audit embedding is by key.** SQL, shell and XML are recognized only in
-  double-quoted `sql_request`, `cmd` and `xsl_stmt` values.
+- **Audit embedding is by key.** SQL, shell, and XML are recognized only in
+  double-quoted `sql_request`, `cmd`, and `xsl_stmt` values.
 - **The Windows rule needs the tag on one line.** It applies when a
   `<check_type:"Windows...">` tag, with at most two more attributes, is on a single
   line.
@@ -271,7 +272,7 @@ The results are written to `nasl-syntax-tests.json` in your temp directory. The
 plugin's docstring covers the variant for an elevated Sublime Text on Windows.
 
 **Checking real files.** Syntax tests only check what you assert. To check that
-the syntaxes never leave a block, string or comment open, convert a folder of your
+the syntaxes never leave a block, string, or comment open, convert a folder of your
 own `.nasl` or `.audit` files into tests and run them as a separate package:
 
 ```sh

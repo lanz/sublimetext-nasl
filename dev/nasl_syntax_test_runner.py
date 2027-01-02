@@ -8,7 +8,7 @@ shell, in either of two ways:
   - a request file: write nasl-syntax-tests.request in the system temp directory,
     optionally holding {"package": "NaslCorpus"}, then copy or touch this file in
     Packages/User/. Sublime Text reloads the plugin, which finds the request,
-    runs the tests and deletes it. Use this when Sublime Text runs elevated,
+    runs the tests, and deletes it. Use this when Sublime Text runs elevated,
     since Windows drops subl's messages to an elevated process.
 
 It runs every syntax_test_* file under Packages/<package> (NASL by default) and
