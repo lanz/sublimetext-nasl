@@ -11,7 +11,7 @@ positions. The audit syntax handles the tag-and-`key : value` structure of
 `.audit` files, including the different quoting rules inside Windows checks.
 
 Use Visual Studio Code? You can get [NASL for VS Code][vscode] (extension ID
-`lanz.nasl`). Its grammars are ports of the syntaxes in this package.
+`lanz.nasl`).
 
 [vscode]: https://github.com/lanz/vscode-nasl
 
@@ -292,8 +292,7 @@ and the two projects keep their tests and builtin lists in step.
 Report bugs and requests at
 [github.com/lanz/sublime-nasl/issues](https://github.com/lanz/sublime-nasl/issues).
 A few lines that highlight wrongly, with the scope you expected (from
-Ctrl+Alt+Shift+P), make a bug easy to fix. Don't paste code you aren't allowed to
-share; a minimal reproduction is better anyway.
+Ctrl+Alt+Shift+P), make a bug easy to fix.
 
 ## License
 
